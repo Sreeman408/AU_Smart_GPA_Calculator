@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Annamalai University - Engineering GPA & OGPA Calculation Portal</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  
+  <style>
+    /* Standalone wrapper additions to bypass CMS structural requirements */
+    body {
+      overflow-y: auto !important; /* Allow scrolling */
+      display: block !important;
+    }
+    
+    .standalone-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+    
+    .standalone-header {
+      background-color: var(--primary);
+      color: var(--text-inverse);
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow-glow);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+    
+    .standalone-title-block h1 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    
+    .standalone-title-block p {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    
+    .theme-toggle-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-inverse);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    
+    .theme-toggle-btn:hover {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+    
+    .standalone-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 30px;
+    }
+    
+    @media (max-width: 992px) {
+      .standalone-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* Interactive profile controls inside standalone */
+    .profile-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 15px;
+    }
+    
+    .profile-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .profile-field label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    
+    .profile-field input, .profile-field select {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-weight: 600;
+      transition: border-color var(--transition-fast);
+    }
+    
+    .profile-field input:focus, .profile-field select:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="standalone-container">
+    
+    <!-- Header -->
+    <header class="standalone-header">
+      <div class="standalone-title-block">
+        <h1>Annamalai University</h1>
+        <p>Faculty of Engineering & Technology • GPA & OGPA Portal</p>
+      </div>
+      <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Theme">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+    
+    <div class="standalone-grid">
+      
+      <!-- Left Column: Student Details, Upload, Result Summary -->
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        
+        <!-- Student Profile Card -->
+        <div class="card" style="position: relative; overflow: visible;">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-user-graduate"></i> Student Profile</h2>
+          </div>
+          
+          <div style="display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <div class="avatar" id="gpa-profile-avatar" style="background-color: var(--primary-light); color: var(--primary); font-weight: 800; width: 44px; height: 44px; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">ST</div>
+            <div style="flex: 1; overflow: hidden;">
+              <h3 id="gpa-profile-name" style="font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Guest Student</h3>
+              <p id="gpa-profile-details" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Roll No: 181203001 • Dept: CSE</p>
+            </div>
+          </div>
+          
+          <!-- Editable Student Fields -->
+          <div class="profile-input-group">
+            <div class="profile-field">
+              <label for="gpa-student-name-input">Full Name</label>
+              <input type="text" id="gpa-student-name-input" value="Sreeman">
+            </div>
+            <div class="profile-field">
+              <label for="gpa-student-roll-input">Register Number</label>
+              <input type="text" id="gpa-student-roll-input" value="181203001">
+            </div>
+            <div class="profile-field">
+              <label for="gpa-profile-dept-select">Department Branch</label>
+              <select id="gpa-profile-dept-select">
+                <option value="dept-cse" selected>Computer Science & Engineering</option>
+                <option value="dept-ece">Electronics & Communication Engineering</option>
+                <option value="dept-eee">Electrical & Electronics Engineering</option>
+                <option value="dept-mech">Mechanical Engineering</option>
+                <option value="dept-civil">Civil Engineering</option>
+                <option value="dept-chem">Chemical Engineering</option>
+                <option value="dept-it">Information Technology</option>
+              </select>
+            </div>
+            <div class="profile-field">
+              <label for="gpa-student-type">Admission Category</label>
+              <select id="gpa-student-type">
+                <option value="Regular" selected>Regular Entry (Semesters 1-8)</option>
+                <option value="Lateral">Lateral Entry (Semesters 3-8)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Upload marksheets dropzone -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-cloud-arrow-up"></i> Scan Marksheet</h2>
+          </div>
+          
+          <div class="form-group">
+            <label style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block;">Target Semester to Import</label>
+            <select id="gpa-scan-target-sem" class="form-control" style="padding: 6px 10px; font-size: 0.75rem; font-weight: 600; width: 100%;">
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+          
+          <div class="ocr-dropzone" id="gpa-ocr-dropzone">
+            <div class="ocr-icon-container">
+              <i class="fa-solid fa-file-image"></i>
+            </div>
+            <h3 style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Drag & Drop Marksheet Scan</h3>
+            <p style="font-size: 0.68rem; color: var(--text-muted);">Supports PNG, JPG, or PDF formats</p>
+            <input type="file" id="gpa-ocr-file-input" style="display: none;" accept="image/*,application/pdf">
+          </div>
+          
+          <!-- OCR scanning progress indicators -->
+          <div class="ocr-dropzone hidden" id="gpa-ocr-loading" style="cursor: default; pointer-events: none;">
+            <div style="margin: 0 auto 12px; font-size: 1.5rem; color: var(--primary);">
+              <i class="fa-solid fa-circle-notch fa-spin"></i>
+            </div>
+            <h3 style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">AI OCR Reading Engine Active</h3>
+            <p id="gpa-ocr-loading-step" style="font-size: 0.68rem; color: var(--text-muted);">Extracting subjects...</p>
+          </div>
+          
+          <!-- Sandbox helpers -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+            <button class="btn btn-secondary btn-sm" id="gpa-load-clean-btn" title="Load sample perfect marksheet history"><i class="fa-solid fa-circle-check" style="color:var(--success);"></i> Sandbox Clean</button>
+            <button class="btn btn-secondary btn-sm" id="gpa-load-arrear-btn" title="Load sample marksheet with cleared arrears"><i class="fa-solid fa-triangle-exclamation" style="color:var(--warning);"></i> Sandbox Arrear</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="gpa-clear-btn" style="width: 100%; margin-top: 10px; color: var(--danger);"><i class="fa-solid fa-trash-can"></i> WIPE HISTORY</button>
+        </div>
+        
+        <!-- Summary metrics -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-chart-simple"></i> Evaluation Summary</h2>
+          </div>
+          
+          <div class="card-layout-3col" style="grid-template-columns: 1fr; gap: 14px; margin-bottom: 0;">
+            <!-- Sem GPA KPI -->
+            <div class="kpi-card" style="padding: 14px;">
+              <div class="kpi-header">
+                <span class="kpi-label" id="gpa-sem-kpi-title">Active Sem GPA</span>
+                <i class="fa-solid fa-calendar-day kpi-icon"></i>
+              </div>
+              <div class="kpi-value" id="gpa-sem-val" style="font-size: 1.6rem;">0.00</div>
+              <div class="kpi-subtext" id="gpa-sem-sub">No courses uploaded</div>
+              <button class="kpi-math-btn" id="gpa-sem-math-btn">Math Steps <i class="fa-solid fa-chevron-down"></i></button>
+              <div class="kpi-math-step hidden" id="gpa-sem-math-step"></div>
+            </div>
+            
+            <!-- Overall OGPA KPI -->
+            <div class="kpi-card" style="padding: 14px;">
+              <div class="kpi-header">
+                <span class="kpi-label">Cumulative OGPA</span>
+                <i class="fa-solid fa-graduation-cap kpi-icon"></i>
+              </div>
+              <div class="kpi-value" id="gpa-ogpa-val" style="font-size: 1.6rem;">0.00</div>
+              <div class="kpi-subtext" id="gpa-ogpa-sub">0 Semesters</div>
+              <button class="kpi-math-btn" id="gpa-ogpa-math-btn">Math Steps <i class="fa-solid fa-chevron-down"></i></button>
+              <div class="kpi-math-step hidden" id="gpa-ogpa-math-step"></div>
+            </div>
+            
+            <!-- Percent KPI -->
+            <div class="kpi-card" style="padding: 14px; margin-bottom: 0;">
+              <div class="kpi-header">
+                <span class="kpi-label">Equivalent Percentage</span>
+                <i class="fa-solid fa-percent kpi-icon"></i>
+              </div>
+              <div class="kpi-value" id="gpa-pct-val" style="font-size: 1.6rem;">0.0%</div>
+              <div class="kpi-subtext" style="font-size: 0.65rem;">Formula: (OGPA - 0.25) * 10</div>
+              <button class="kpi-math-btn" id="gpa-pct-math-btn">Math Steps <i class="fa-solid fa-chevron-down"></i></button>
+              <div class="kpi-math-step hidden" id="gpa-pct-math-step"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Honours Standings status card -->
+        <div class="kpi-card" id="gpa-honours-status-card" style="border: 2px solid var(--border-color); padding: 16px; margin-bottom: 0;">
+          <div style="display: flex; gap: 12px; align-items: flex-start;">
+            <div id="gpa-honours-icon" style="font-size: 1.5rem;"><i class="fa-solid fa-shield-halved text-muted"></i></div>
+            <div style="flex: 1;">
+              <h4 id="gpa-honours-title" style="font-size: 0.8rem; font-weight: 800; margin-bottom: 4px; text-transform: uppercase;">Honours & Distinction Status</h4>
+              <p id="gpa-honours-desc" style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; font-weight: 500;">Academic records are empty. Scan result marksheets to analyze honours standing.</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Export Summary & Certificate controls -->
+        <div class="card" id="gpa-exporter-card" style="display: none;">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fa-solid fa-file-pdf"></i> Print Documents</h2>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" id="gpa-print-summary-btn" style="flex: 1;"><i class="fa-solid fa-print"></i> Transcript Summary</button>
+            <button class="btn btn-primary" id="gpa-print-cert-btn" style="flex: 1;" disabled><i class="fa-solid fa-award"></i> Print Certificate</button>
+          </div>
+        </div>
+        
+      </div>
+      
+      <!-- Right Column: Verification, Semester Records, Graphs -->
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        
+        <!-- Verification / Manual Correction Grid -->
+        <div class="card" id="gpa-correction-card" style="display: none; border: 2px solid var(--accent); margin-bottom: 0;">
+          <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="card-title" style="color: var(--primary);"><i class="fa-solid fa-shield-halved"></i> AI Verification Layer</h2>
+            <span id="gpa-confidence-badge" class="badge badge-present">OCR Match: 98%</span>
+          </div>
+
+          <div class="ai-alert-box hidden" id="gpa-ai-alert-box">
+            <div class="ai-alert-header">
+              <i class="fa-solid fa-triangle-exclamation"></i> OCR Mathematical Discrepancies Flagged
+            </div>
+            <ul class="ai-alert-list" id="gpa-ai-alert-list"></ul>
+          </div>
+
+          <!-- Editable Form Elements -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:0.68rem;">Exam Month & Year</label>
+              <input type="text" id="gpa-correct-period" class="form-control" style="padding: 6px 10px; font-size: 0.72rem;" placeholder="e.g., NOV/DEC 2025">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table" id="gpa-correction-table">
+              <thead>
+                <tr>
+                  <th>Subject Code</th>
+                  <th>Subject Title</th>
+                  <th style="width: 70px; text-align: center;">Credits</th>
+                  <th style="width: 80px; text-align: center;">Grade</th>
+                  <th style="width: 70px; text-align: center;">Points</th>
+                  <th style="width: 70px; text-align: center;">Arrear?</th>
+                  <th style="width: 50px; text-align: center;">Del</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
+            <button class="btn btn-secondary btn-sm" id="gpa-correct-add-row"><i class="fa-solid fa-plus"></i> Add Course Row</button>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn btn-secondary btn-sm" id="gpa-correct-cancel"><i class="fa-solid fa-xmark"></i> Cancel</button>
+              <button class="btn btn-primary btn-sm" id="gpa-correct-confirm"><i class="fa-solid fa-check"></i> Confirm & Save Semester</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Semester Record card -->
+        <div class="card" id="gpa-record-card" style="display: none; margin-bottom: 0;">
+          <!-- Tab headers -->
+          <div class="sem-tabs" id="gpa-sem-tabs"></div>
+          
+          <div class="card-header" style="padding: 10px 0; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 class="card-title" id="gpa-table-title" style="font-size: 0.95rem;">Subject breakdown</h3>
+            <button class="btn btn-secondary btn-sm" id="gpa-edit-active-sem-btn"><i class="fa-solid fa-edit"></i> Edit Marks</button>
+          </div>
+
+          <div id="gpa-table-supplementary-warning" class="hidden" style="margin-bottom: 14px; background-color: var(--warning-light); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.7rem; color: #b45309; font-weight: 600;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Supplementary Subject Found - Student is Not Eligible for Honours.
+          </div>
+
+          <!-- Regular table -->
+          <h4 style="font-size: 0.72rem; font-weight: 750; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;" id="gpa-regular-title">Regular Semester Subjects</h4>
+          <div class="table-responsive" style="margin-bottom: 20px;">
+            <table class="custom-table" id="gpa-regular-table">
+              <thead>
+                <tr>
+                  <th>Subject Code</th>
+                  <th>Subject Name</th>
+                  <th style="text-align: center;">Credits</th>
+                  <th style="text-align: center;">Grade</th>
+                  <th style="text-align: center;">Grade Point</th>
+                  <th style="text-align: center;">Credits Earned</th>
+                  <th style="text-align: center;">Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Supplementary table -->
+          <div id="gpa-supp-wrapper" style="display: none;">
+            <h4 style="font-size: 0.72rem; font-weight: 750; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Supplementary Subjects (Arrears cleared)</h4>
+            <div class="table-responsive">
+              <table class="custom-table" id="gpa-supp-table">
+                <thead>
+                  <tr>
+                    <th>Subject Code</th>
+                    <th>Subject Name</th>
+                    <th style="text-align: center;">Credits</th>
+                    <th style="text-align: center;">Grade</th>
+                    <th style="text-align: center;">Grade Point</th>
+                    <th style="text-align: center;">Credits Earned</th>
+                    <th style="text-align: center;">Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphs card -->
+        <div class="card-layout-2col" id="gpa-graphs-card" style="display: none; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 0;">
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header"><h2 class="card-title">GPA Trend & Growth</h2></div>
+            <div style="height: 250px; position: relative;">
+              <canvas id="gpaTrendLineChart"></canvas>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header"><h2 class="card-title">Earned Credits Tracker</h2></div>
+            <div style="height: 250px; position: relative;">
+              <canvas id="gpaCreditsBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      
+    </div>
+    
+    <!-- Printable certificate layout -->
+    <div class="printable-certificate" id="gpa-printable-cert"></div>
+
+    <!-- Printable transcript layout -->
+    <div class="print-summary-layout print-only hidden" id="gpa-printable-summary"></div>
+    
+  </div>
+
+  <!-- Custom Scripts -->
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,18 +1,14 @@
-# Python
-backend/venv/
-backend/__pycache__/
-backend/**/*.pyc
-backend/*.db
-.env
-
-# Node.js / React
-frontend/node_modules/
-frontend/dist/
-frontend/.cache/
-frontend/build/
-
-# IDEs & System
-.vscode/
-.idea/
+# Systems
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+
+# Cloudflare Tunnel
+cloudflared.exe
+cloudflared.log
+public_url.txt
+
+# Temp helpers
+find_ids.py
+gpa-only.js
