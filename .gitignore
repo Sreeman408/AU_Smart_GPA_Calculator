@@ -1,0 +1,18 @@
+# Python
+backend/venv/
+backend/__pycache__/
+backend/**/*.pyc
+backend/*.db
+.env
+
+# Node.js / React
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+frontend/build/
+
+# IDEs & System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
