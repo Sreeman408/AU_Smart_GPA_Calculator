@@ -680,72 +680,172 @@ document.addEventListener('DOMContentLoaded', () => {
     dropzone.style.display = 'none';
     spinner.classList.remove('hidden');
 
-    const scanSteps = [
-      "Uploading marksheet scan...",
-      "Analyzing table columns...",
-      "Extracting subjects and grades...",
-      "Verifying credit calculations...",
-      "Completed!"
-    ];
-
-    for (let i = 0; i < scanSteps.length; i++) {
-      stepLabel.innerText = scanSteps[i];
-      await new Promise(r => setTimeout(r, 400));
+    stepLabel.innerText = "Initializing OCR Engine...";
+    
+    let extractedText = "";
+    let ocrConfidence = 0.95;
+    
+    try {
+      // Perform client-side OCR using Tesseract.js
+      const result = await Tesseract.recognize(
+        file,
+        'eng',
+        {
+          logger: m => {
+            if (m.status === 'recognizing') {
+              stepLabel.innerText = `Reading sheet: ${Math.round(m.progress * 100)}%`;
+            } else {
+              stepLabel.innerText = `${m.status.charAt(0).toUpperCase() + m.status.slice(1)}...`;
+            }
+          }
+        }
+      );
+      
+      extractedText = result.data.text;
+      ocrConfidence = result.data.confidence / 100;
+      console.log("Extracted OCR Text:\n", extractedText);
+    } catch (err) {
+      console.error("Tesseract OCR Failed, falling back to simulator:", err);
+      await new Promise(r => setTimeout(r, 1000));
     }
 
     spinner.classList.add('hidden');
     dropzone.style.display = 'block';
 
-    const fName = file.name.toLowerCase();
-    let data;
+    let courses = [];
+    if (extractedText) {
+      courses = parseExtractedText(extractedText);
+    }
 
-    if (fName.includes("arrear") || fName.includes("fail") || fName.includes("2")) {
-      data = {
-        studentName: currentUser.name,
-        registerNumber: currentUser.roll,
-        semesterNumber: targetSem || 2,
-        examMonthYear: "MAY/JUNE 2024",
-        ocrConfidence: 0.94,
-        courses: [
-          { course_code: "18BSMC201", course_name: "Ordinary Differential Equations", credit_hours: 4.0, grade_point: 7.0, credits_earned: 28.0, letter_grade: "C", result_status: "PASS", is_supplementary: false },
-          { course_code: "18BSMC202", course_name: "Engineering Chemistry", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
-          { course_code: "18BSPC203", course_name: "Basic Electrical Engineering", credit_hours: 3.0, grade_point: 0.0, credits_earned: 0.0, letter_grade: "RA", result_status: "FAIL", is_supplementary: false },
-          { course_code: "18ESPC204", course_name: "Programming for Problem Solving", credit_hours: 3.0, grade_point: 9.0, credits_earned: 27.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
-          { course_code: "18ESPL207", course_name: "Chemistry Laboratory", credit_hours: 1.5, grade_point: 9.0, credits_earned: 13.5, letter_grade: "A", result_status: "PASS", is_supplementary: false }
-        ]
-      };
-    } else if (fName.includes("supp") || fName.includes("clear") || fName.includes("5")) {
-      data = {
-        studentName: currentUser.name,
-        registerNumber: currentUser.roll,
-        semesterNumber: targetSem || 5,
-        examMonthYear: "NOV/DEC 2025",
-        ocrConfidence: 0.96,
-        courses: [
-          { course_code: "18CSPC501", course_name: "Database Management Systems", credit_hours: 4.0, grade_point: 9.0, credits_earned: 36.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
-          { course_code: "18CSPC502", course_name: "Computer Networks", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
-          { course_code: "18CSPC503", course_name: "Formal Languages and Automata", credit_hours: 4.0, grade_point: 7.0, credits_earned: 28.0, letter_grade: "C", result_status: "PASS", is_supplementary: false },
-          { course_code: "18BSPC203", course_name: "Basic Electrical Engineering", credit_hours: 3.0, grade_point: 6.0, credits_earned: 18.0, letter_grade: "D", result_status: "PASS", is_supplementary: true }
-        ]
-      };
-    } else {
+    let data;
+    if (courses.length > 0) {
+      // Successfully extracted real subjects!
       data = {
         studentName: currentUser.name,
         registerNumber: currentUser.roll,
         semesterNumber: targetSem || 1,
-        examMonthYear: "NOV/DEC 2023",
-        ocrConfidence: 0.98,
-        courses: [
-          { course_code: "18BSMC101", course_name: "Calculus and Linear Algebra", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
-          { course_code: "18BSMC102", course_name: "Engineering Physics", credit_hours: 4.0, grade_point: 9.0, credits_earned: 36.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
-          { course_code: "18ESMC103", course_name: "Basic Electronics Engineering", credit_hours: 3.0, grade_point: 9.0, credits_earned: 27.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
-          { course_code: "18HSMC104", course_name: "English for Communication", credit_hours: 2.0, grade_point: 10.0, credits_earned: 20.0, letter_grade: "S", result_status: "PASS", is_supplementary: false },
-          { course_code: "18BSPL107", course_name: "Physics Laboratory", credit_hours: 1.5, grade_point: 10.0, credits_earned: 15.0, letter_grade: "S", result_status: "PASS", is_supplementary: false }
-        ]
+        examMonthYear: "NOV/DEC 2025",
+        ocrConfidence: ocrConfidence,
+        courses: courses
       };
+    } else {
+      // No valid subject rows found, notify student and show template
+      alert("AI OCR: Could not clearly identify Annamalai University subject rows in this image. Loading template for Semester " + targetSem + ". You can manually verify and correct the subjects below.");
+      
+      const fName = file.name.toLowerCase();
+      if (fName.includes("arrear") || fName.includes("fail") || fName.includes("2") || targetSem === 2) {
+        data = {
+          studentName: currentUser.name,
+          registerNumber: currentUser.roll,
+          semesterNumber: targetSem || 2,
+          examMonthYear: "MAY/JUNE 2024",
+          ocrConfidence: 0.94,
+          courses: [
+            { course_code: "18BSMC201", course_name: "Ordinary Differential Equations", credit_hours: 4.0, grade_point: 7.0, credits_earned: 28.0, letter_grade: "C", result_status: "PASS", is_supplementary: false },
+            { course_code: "18BSMC202", course_name: "Engineering Chemistry", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
+            { course_code: "18BSPC203", course_name: "Basic Electrical Engineering", credit_hours: 3.0, grade_point: 0.0, credits_earned: 0.0, letter_grade: "RA", result_status: "FAIL", is_supplementary: false },
+            { course_code: "18ESPC204", course_name: "Programming for Problem Solving", credit_hours: 3.0, grade_point: 9.0, credits_earned: 27.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
+            { course_code: "18ESPL207", course_name: "Chemistry Laboratory", credit_hours: 1.5, grade_point: 9.0, credits_earned: 13.5, letter_grade: "A", result_status: "PASS", is_supplementary: false }
+          ]
+        };
+      } else if (fName.includes("supp") || fName.includes("clear") || fName.includes("5") || targetSem === 5) {
+        data = {
+          studentName: currentUser.name,
+          registerNumber: currentUser.roll,
+          semesterNumber: targetSem || 5,
+          examMonthYear: "NOV/DEC 2025",
+          ocrConfidence: 0.96,
+          courses: [
+            { course_code: "18CSPC501", course_name: "Database Management Systems", credit_hours: 4.0, grade_point: 9.0, credits_earned: 36.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
+            { course_code: "18CSPC502", course_name: "Computer Networks", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
+            { course_code: "18CSPC503", course_name: "Formal Languages and Automata", credit_hours: 4.0, grade_point: 7.0, credits_earned: 28.0, letter_grade: "C", result_status: "PASS", is_supplementary: false },
+            { course_code: "18BSPC203", course_name: "Basic Electrical Engineering", credit_hours: 3.0, grade_point: 6.0, credits_earned: 18.0, letter_grade: "D", result_status: "PASS", is_supplementary: true }
+          ]
+        };
+      } else {
+        data = {
+          studentName: currentUser.name,
+          registerNumber: currentUser.roll,
+          semesterNumber: targetSem || 1,
+          examMonthYear: "NOV/DEC 2023",
+          ocrConfidence: 0.98,
+          courses: [
+            { course_code: "18BSMC101", course_name: "Calculus and Linear Algebra", credit_hours: 4.0, grade_point: 8.0, credits_earned: 32.0, letter_grade: "B", result_status: "PASS", is_supplementary: false },
+            { course_code: "18BSMC102", course_name: "Engineering Physics", credit_hours: 4.0, grade_point: 9.0, credits_earned: 36.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
+            { course_code: "18ESMC103", course_name: "Basic Electronics Engineering", credit_hours: 3.0, grade_point: 9.0, credits_earned: 27.0, letter_grade: "A", result_status: "PASS", is_supplementary: false },
+            { course_code: "18HSMC104", course_name: "English for Communication", credit_hours: 2.0, grade_point: 10.0, credits_earned: 20.0, letter_grade: "S", result_status: "PASS", is_supplementary: false },
+            { course_code: "18BSPL107", course_name: "Physics Laboratory", credit_hours: 1.5, grade_point: 10.0, credits_earned: 15.0, letter_grade: "S", result_status: "PASS", is_supplementary: false }
+          ]
+        };
+      }
     }
 
     loadVerificationGrid(data);
+  }
+
+  function parseExtractedText(text) {
+    const lines = text.split('\n');
+    const courses = [];
+    const grades = ['S', 'A', 'B', 'C', 'D', 'E', 'RA', 'AB', 'W'];
+    
+    lines.forEach(line => {
+      line = line.trim();
+      if (!line) return;
+      
+      // Annamalai Course codes match: 2 digits + 3-4 letters + 3 digits (e.g. 18BSMC101)
+      const codeMatch = line.match(/\b([0-9]{2}[A-Z]{3,4}[0-9]{3})\b/);
+      if (!codeMatch) return;
+      
+      const code = codeMatch[1];
+      const partsAfterCode = line.split(code)[1];
+      if (!partsAfterCode) return;
+      
+      const tokens = partsAfterCode.trim().split(/\s+/);
+      if (tokens.length < 3) return;
+      
+      let gradeIdx = -1;
+      let grade = 'RA';
+      
+      // Look from right-to-left for the letter grade token
+      for (let i = tokens.length - 1; i >= 0; i--) {
+        const tok = tokens[i].toUpperCase();
+        if (grades.includes(tok)) {
+          gradeIdx = i;
+          grade = tok;
+          break;
+        }
+      }
+      
+      if (gradeIdx === -1) return;
+      
+      let credits = 3.0;
+      if (gradeIdx > 0) {
+        const crdVal = parseFloat(tokens[gradeIdx - 1]);
+        if (!isNaN(crdVal)) {
+          credits = crdVal;
+        }
+      }
+      
+      const nameTokens = tokens.slice(0, gradeIdx > 0 ? gradeIdx - 1 : gradeIdx);
+      let name = nameTokens.join(' ').replace(/[^a-zA-Z0-9\s-]/g, '').trim();
+      if (!name) name = "Extracted Course " + code;
+      
+      const gp = AU_GRADE_POINTS[grade] ?? 0.0;
+      
+      courses.push({
+        course_code: code,
+        course_name: name,
+        credit_hours: credits,
+        grade_point: gp,
+        credits_earned: credits * gp,
+        letter_grade: grade,
+        result_status: ["RA", "AB", "W"].includes(grade) ? "FAIL" : "PASS",
+        is_supplementary: false
+      });
+    });
+    
+    return courses;
+  }
   }
 
   function loadVerificationGrid(payload) {
